@@ -1,0 +1,102 @@
+name: 'Nano Empire Deliverable Verification Gate'
+description: 'Deterministic Spec-vs-Deliverable CI gate emitting pinned Ed25519 X-Agent-Proof JWS receipts (100% non-custodial).'
+author: 'Nano Empire AI'
+branding:
+  icon: 'shield'
+  color: 'green'
+
+inputs:
+  spec_clauses:
+    description: 'Newline-separated list of mandatory SOW/PR specification clauses'
+    required: false
+    default: ''
+  spec_file:
+    description: 'Path to a file containing mandatory specification clauses (one per line)'
+    required: false
+    default: ''
+  deliverable_file:
+    description: 'Path to the deliverable file (e.g. README.md, report.md, spec.json) to verify'
+    required: false
+    default: ''
+  deliverable_text:
+    description: 'Inline deliverable text to verify (used if deliverable_file is not set)'
+    required: false
+    default: ''
+  block_pii:
+    description: 'Fail on detected email/phone/SSN/SIN PII leaks (true/false)'
+    required: false
+    default: 'true'
+  block_secrets:
+    description: 'Fail on detected API keys or private keys (true/false)'
+    required: false
+    default: 'true'
+  max_budget_usd:
+    description: 'Optional maximum authorized budget ceiling in USD'
+    required: false
+    default: ''
+  quoted_amount_usd:
+    description: 'Optional quoted/invoiced amount in USD'
+    required: false
+    default: ''
+  escrow_id:
+    description: 'Optional escrow or PR identifier bound into the Ed25519 X-Agent-Proof receipt'
+    required: false
+    default: ''
+  api_key:
+    description: 'Optional metered ne_live_... API key (5,000+/day). Omit for free 25/day sandbox.'
+    required: false
+    default: ''
+  endpoint:
+    description: 'Verification API endpoint'
+    required: false
+    default: 'https://www.nanoempireai.com/api/verify-deliverable'
+  comment_on_pr:
+    description: 'Post a signed Ed25519 verdict comment on pull requests (true/false)'
+    required: false
+    default: 'true'
+  fail_on_reject:
+    description: 'Fail the workflow step if pass is false (true/false)'
+    required: false
+    default: 'true'
+
+outputs:
+  pass:
+    description: 'Boolean pass verdict (true/false)'
+    value: ${{ steps.verify.outputs.pass }}
+  verdict:
+    description: 'PASS, CONDITIONAL_REVIEW, or FAIL_DISPUTED'
+    value: ${{ steps.verify.outputs.verdict }}
+  coverage_score:
+    description: 'Percentage of mandatory spec clauses satisfied (0-100)'
+    value: ${{ steps.verify.outputs.coverage_score }}
+  verdict_sha256:
+    description: 'Deterministic SHA-256 hash of the verdict'
+    value: ${{ steps.verify.outputs.verdict_sha256 }}
+  proof_jws:
+    description: 'Offline-verifiable RFC 8037 EdDSA compact JWS (X-Agent-Proof)'
+    value: ${{ steps.verify.outputs.proof_jws }}
+  spoken_summary:
+    description: 'Concise plain-English verdict summary'
+    value: ${{ steps.verify.outputs.spoken_summary }}
+
+runs:
+  using: 'composite'
+  steps:
+    - id: verify
+      shell: bash
+      env:
+        INPUT_SPEC_CLAUSES: ${{ inputs.spec_clauses }}
+        INPUT_SPEC_FILE: ${{ inputs.spec_file }}
+        INPUT_DELIVERABLE_FILE: ${{ inputs.deliverable_file }}
+        INPUT_DELIVERABLE_TEXT: ${{ inputs.deliverable_text }}
+        INPUT_BLOCK_PII: ${{ inputs.block_pii }}
+        INPUT_BLOCK_SECRETS: ${{ inputs.block_secrets }}
+        INPUT_MAX_BUDGET_USD: ${{ inputs.max_budget_usd }}
+        INPUT_QUOTED_AMOUNT_USD: ${{ inputs.quoted_amount_usd }}
+        INPUT_ESCROW_ID: ${{ inputs.escrow_id }}
+        INPUT_API_KEY: ${{ inputs.api_key }}
+        INPUT_ENDPOINT: ${{ inputs.endpoint }}
+        INPUT_COMMENT_ON_PR: ${{ inputs.comment_on_pr }}
+        INPUT_FAIL_ON_REJECT: ${{ inputs.fail_on_reject }}
+        GITHUB_TOKEN: ${{ github.token }}
+      run: node "${{ github.action_path }}/verify.mjs"
